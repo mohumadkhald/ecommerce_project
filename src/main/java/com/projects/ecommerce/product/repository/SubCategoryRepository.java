@@ -25,5 +25,5 @@ public interface SubCategoryRepository extends JpaRepository<SubCategory, Intege
     List<SubCategoryDto> findByCategory(@Param("category") Category category);
 
 
-    Set<CategoryDto> findAllByCategory(Category category);
+    SubCategory findByName(String categoryTitle);
 }

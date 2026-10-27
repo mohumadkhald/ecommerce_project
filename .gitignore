@@ -34,3 +34,8 @@ build/
 
 .env
 /bin/
+uploads/
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/*.jar
+!**/src/test/**/*.jar

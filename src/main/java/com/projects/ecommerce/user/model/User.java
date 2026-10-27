@@ -30,7 +30,6 @@ public class User extends Base implements UserDetails {
     private String phone;
     private String email;
     private String password;
-    private String passwordOauth2;
     private String imgUrl;
     private boolean needsToSetPassword;
     @JsonIgnore
@@ -55,7 +54,9 @@ public class User extends Base implements UserDetails {
     @OneToMany(mappedBy = "user")
     private List<Token> tokens;
 
-    private boolean isO2Auth;
+    @Enumerated(EnumType.STRING)
+    private AuthProvider authProvider;
+    private String providerID;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
     private List<Cart> carts;
@@ -83,10 +84,6 @@ public class User extends Base implements UserDetails {
 
     @Override
     public String getPassword() {
-        if (isO2Auth)
-        {
-            return passwordOauth2;
-        }
         return password;
     }
     @Override

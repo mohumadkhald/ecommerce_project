@@ -41,7 +41,7 @@ public class OrderService {
     public OrderDto createOrder(Integer userId, PaymentInfo paymentInfo,
                                 Address address, boolean removeNotFoundStock, boolean take) {
         // Retrieve the user's cart
-        Cart cart = cartService.getCartByUserId(userId);
+        Cart cart = cartService.getOrCreateCart(userId);
 
         // Collect errors and valid cart items
         Map<String, Map<String, Object>> errors = new HashMap<>();

@@ -14,14 +14,14 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class UpdateUserRequestDto {
-        @NotBlank(message = "Last name cannot be empty or start space")
-        @Pattern(regexp = "^[^0-9]{3,}$", message = "Last Name must be at least 3 characters long and cannot contain numbers")
-        private String firstName;
+    @NotBlank(message = "Last name cannot be empty or start space")
+    @Pattern(regexp = "^[^0-9]{3,}$", message = "Last Name must be at least 3 characters long and cannot contain numbers")
+    private String firstName;
 
 
-        @NotBlank(message = "Last name cannot be empty or start space")
-        @Pattern(regexp = "^[^0-9]{3,}$", message = "Last Name must be at least 3 characters long and cannot contain numbers")
-        private String lastName;
+    @NotBlank(message = "Last name cannot be empty or start space")
+    @Pattern(regexp = "^[^0-9]{3,}$", message = "Last Name must be at least 3 characters long and cannot contain numbers")
+    private String lastName;
 
 //        @NotBlank(message = "Phone cannot be empty or start space")
 //        @Pattern(regexp = "^01[0-2,5,9]{1}[0-9]{8}$", message = "Phone number must be 11 digits and start with 01 followed by 0, 1, 2, 5, or 9")
@@ -32,8 +32,8 @@ public class UpdateUserRequestDto {
 //        @Pattern(regexp = "^(.+)@(.+)$", message = "Email should be valid")
 //        private String email;
 
-        @NotBlank(message = "Gender cannot be empty or start space")
-        private String gender;
+    @NotBlank(message = "Gender cannot be empty or start space")
+    private String gender;
 
 //        @NotBlank(message = "oldPassword cannot be empty or start space")
 //        private String oldPassword;

@@ -3,10 +3,9 @@ package com.projects.ecommerce.Auth.controller;
 
 import com.projects.ecommerce.Auth.dto.PasswordDto;
 import com.projects.ecommerce.mail.EmailService;
-import com.projects.ecommerce.user.model.EmailVerification;
 import com.projects.ecommerce.user.model.PasswordReset;
-import com.projects.ecommerce.user.repository.ResetRepo;
 import com.projects.ecommerce.user.model.User;
+import com.projects.ecommerce.user.repository.ResetRepo;
 import com.projects.ecommerce.user.repository.UserRepo;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -15,7 +14,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -96,7 +94,6 @@ public class PasswordResetController {
         response.put("message", "Reset code sent successfully. Check your email.");
         return ResponseEntity.ok(response);
     }
-
 
 
     @PostMapping("/reset")

@@ -4,7 +4,7 @@ package com.projects.ecommerce.product.resource;
 import com.projects.ecommerce.product.dto.CategoryDto;
 import com.projects.ecommerce.product.dto.response.collection.DtoCollectionResponse;
 import com.projects.ecommerce.product.service.CategoryService;
-import com.projects.ecommerce.utilts.file.FileUploadStrategy;
+import com.projects.ecommerce.file.FileUploadStrategy;
 import com.projects.ecommerce.utilts.traits.ApiTrait;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -44,8 +44,7 @@ public class CategoryResource {
 
 	@GetMapping("/{categoryId}")
 	public ResponseEntity<CategoryDto> findById(
-			@PathVariable("categoryId")
-			@NotBlank(message = "Input must not be blank")
+            @PathVariable @NotBlank(message = "Input must not be blank")
 			@Valid final String categoryId) {
 		log.info("*** CategoryDto, resource; fetch category by id *");
 		return ResponseEntity.ok(this.categoryService.findById(Integer.parseInt(categoryId)));
@@ -93,8 +92,7 @@ public class CategoryResource {
 
 	@PutMapping("/{categoryId}")
 	public ResponseEntity<CategoryDto> update(
-			@PathVariable("categoryId")
-			@NotBlank(message = "Input must not be blank")
+            @PathVariable @NotBlank(message = "Input must not be blank")
 			@Valid final String categoryId,
 			@ModelAttribute @Valid final CategoryDto categoryRequestDto,
 //			@RequestPart(value = "image", required = false) MultipartFile image,

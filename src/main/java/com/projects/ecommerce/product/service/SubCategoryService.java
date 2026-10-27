@@ -20,4 +20,6 @@ public interface SubCategoryService {
 	boolean findByName(String categoryName);
 
 	long getSubCategoriesCount();
+
+	void updateCategoryPhoto(String name, String lastUrl, String newUrl);
 }

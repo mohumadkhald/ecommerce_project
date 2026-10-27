@@ -89,7 +89,7 @@ public class SubCategoryServiceImpl implements SubCategoryService {
 				throw new AlreadyExistsException("Sub_Category", "Already exists");
 			}
 			subCategory.setCategory(Category.builder().categoryId(subCategoryDto.getCategoryId()).build());
-			subCategory.setImg(subCategoryDto.getImg());
+//			subCategory.setImg(subCategoryDto.getImg());
 			subCategory.setName(subCategoryDto.getName());
 			subCategoryRepository.save(subCategory);
 			return SubCategoryMappingHelper.map(subCategory);
@@ -111,6 +111,21 @@ public class SubCategoryServiceImpl implements SubCategoryService {
 		return subCategoryRepository.count();
 	}
 
+
+	@Override
+	public void updateCategoryPhoto(String name, String lastUrl, String newUrl) {
+		SubCategory category = subCategoryRepository.findByName(name);
+
+		if (category == null) {
+			throw new RuntimeException("Category not found: " + name);
+		}
+
+//		String image = category.getImg();
+		category.setImg(newUrl);
+
+		// Save product (cascade ALL ensures images are saved)
+		subCategoryRepository.save(category);
+	}
 
 
 }

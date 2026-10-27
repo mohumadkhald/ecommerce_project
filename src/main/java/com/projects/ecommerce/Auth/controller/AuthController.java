@@ -4,13 +4,14 @@ package com.projects.ecommerce.Auth.controller;
 import com.projects.ecommerce.Auth.dto.*;
 import com.projects.ecommerce.Auth.service.AuthService;
 import com.projects.ecommerce.Auth.token.TokenRepo;
+import com.projects.ecommerce.file.FileUploadStrategy;
 import com.projects.ecommerce.user.dto.UserDto;
 import com.projects.ecommerce.user.model.EmailVerification;
 import com.projects.ecommerce.user.model.User;
 import com.projects.ecommerce.user.repository.EmailVerificationRepo;
 import com.projects.ecommerce.user.repository.UserRepo;
 import com.projects.ecommerce.user.service.UserService;
-import com.projects.ecommerce.utilts.FileStorageService;
+import com.projects.ecommerce.file.FileStorageService;
 import com.projects.ecommerce.utilts.traits.ApiTrait;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,9 +45,8 @@ public class AuthController {
     private final TokenRepo tokenRepo;
     private final UserRepo userRepo;
     private final EmailVerificationRepo emailVerificationRepo;
-    private final FileStorageService fileStorageService;
+    private final FileUploadStrategy fileStorageService;
     private final PasswordEncoder passwordEncoder;
-
 
 
     /*
@@ -61,11 +61,8 @@ public class AuthController {
     |
     */
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequestDto request)
-    {
-        request.setO2Auth(false);
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequestDto request) {
         request.setImg(null);
-        request.setPasswordOauth2("b~>&^L^G^8GZXXd");
         return ResponseEntity.ok((authService.register(request)));
     }
 
@@ -81,7 +78,6 @@ public class AuthController {
 
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequestDto request) throws Exception {
-        request.setO2Auth(false);
         return authService.login(request);
     }
 
@@ -89,7 +85,7 @@ public class AuthController {
     public void logoutAll(@RequestHeader("Authorization") String jwtToken) {
         String token = jwtToken.substring(7); // Extract token from "Bearer TOKEN"
         Integer userId = userService.findUserIdByJwt(jwtToken);
-            // Retrieve the tokens from the repository
+        // Retrieve the tokens from the repository
         var validTokensForUser = tokenRepo.findAllValidTokenByUser(userId);
         if (validTokensForUser.isEmpty())
             return;
@@ -116,8 +112,8 @@ public class AuthController {
             // Save changes
             userRepo.save(user);
             emailVerificationRepo.save(emailVerification);
-            // Redirect to http://localhost:3000/
-            return new ModelAndView("redirect:http://localhost:3000/");
+            // Redirect to http://localhost:4200/
+            return new ModelAndView("redirect:http://localhost:4200/");
         } else {
             // Redirect to an error page
             return new ModelAndView("redirect:/invalid-token");
@@ -131,21 +127,20 @@ public class AuthController {
     }
 
     @PostMapping("resend-verify")
-    public ResponseEntity<?> sendEmailVerify(@RequestHeader ("Authorization") String token) throws Exception {
+    public ResponseEntity<?> sendEmailVerify(@RequestHeader("Authorization") String token) throws Exception {
         int userID = userService.findUserIdByJwt(token);
         UserDto user = userService.findById(userID);
         return authService.resendVerificationEmail(user.getEmail());
     }
 
     @GetMapping("/profile")
-    public ResponseEntity<UserDto> findById(@RequestHeader ("Authorization") String token){
+    public ResponseEntity<UserDto> findById(@RequestHeader("Authorization") String token) {
         int userID = userService.findUserIdByJwt(token);
         return ResponseEntity.ok(this.userService.findById(userID));
     }
 
     @PutMapping("/profile")
-    public ResponseEntity<?> updateProfile(@RequestHeader("Authorization") String jwtToken,@Valid @RequestBody UpdateUserRequestDto newData)
-    {
+    public ResponseEntity<?> updateProfile(@RequestHeader("Authorization") String jwtToken, @Valid @RequestBody UpdateUserRequestDto newData) {
 
         Integer id = userService.findUserIdByJwt(jwtToken);
         return userService.updateUser(id, newData);
@@ -153,8 +148,7 @@ public class AuthController {
     }
 
     @PatchMapping("/changePwd")
-    public ResponseEntity<?> updateProfile(@RequestHeader("Authorization") String jwtToken,@Valid @RequestBody ChangePasswordDto changePasswordDto)
-    {
+    public ResponseEntity<?> updateProfile(@RequestHeader("Authorization") String jwtToken, @Valid @RequestBody ChangePasswordDto changePasswordDto) {
 
         Integer id = userService.findUserIdByJwt(jwtToken);
         return userService.changePassword(id, changePasswordDto);
@@ -163,8 +157,7 @@ public class AuthController {
 
 
     @PatchMapping("setFirstPwd")
-    public ResponseEntity<?> setFirstPwd(@RequestHeader("Authorization") String jwtToken,@Valid @RequestBody FirstPasswordDto firstPasswordDto)
-    {
+    public ResponseEntity<?> setFirstPwd(@RequestHeader("Authorization") String jwtToken, @Valid @RequestBody FirstPasswordDto firstPasswordDto) {
 
         Integer id = userService.findUserIdByJwt(jwtToken);
         User user = userService.findByUserId(id);
@@ -185,7 +178,7 @@ public class AuthController {
     @PatchMapping("photo")
     public ResponseEntity<?> changePhoto(
             @RequestPart(value = "image", required = false) MultipartFile image,
-            @RequestParam("url" ) String url,
+            @RequestParam("url") String url,
             @RequestHeader("Authorization") String jwtToken)
             throws IOException {
 
@@ -201,7 +194,7 @@ public class AuthController {
         String imageUrl = fileStorageService.storeFile(image, "users/" + userId);
         userService.updateUserPhoto(userId, imageUrl);
         log.info("the url is  {}", url);
-        fileStorageService.removeFile(url);
+//        fileStorageService.removeFile(url);
 
         return ApiTrait.successMessage(imageUrl, HttpStatus.OK);
     }

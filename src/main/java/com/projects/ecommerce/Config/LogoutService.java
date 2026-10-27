@@ -32,12 +32,6 @@ public class LogoutService implements LogoutHandler {
         if (authorization != null && authorization.startsWith("Bearer ")) {
             String jwt = authorization.substring(7);
             Integer userID = userService.findUserIdByJwt(authorization);
-            User user = userService.findByUserId(userID);
-            if (user.isO2Auth()) {
-                user.setO2Auth(false);
-                userService.save(user);
-            }
-
             if (jwtService.isTokenRevoked(jwt)) {
                 writeJsonResponse(response, HttpServletResponse.SC_BAD_REQUEST, "Token already revoked");
                 return;

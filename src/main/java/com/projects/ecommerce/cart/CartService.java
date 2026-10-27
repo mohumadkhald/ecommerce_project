@@ -9,9 +9,11 @@ import com.projects.ecommerce.product.service.impl.ProdcutVariationService;
 import com.projects.ecommerce.user.expetion.NotFoundException;
 import com.projects.ecommerce.user.model.User;
 import com.projects.ecommerce.user.repository.UserRepo;
+import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import org.springframework.cache.annotation.Cacheable;
@@ -36,12 +38,15 @@ public class CartService {
     @Autowired
     private ProductCommandService productServiceImpl;
 
-    public Cart getCartByUserId(Integer userId) {
-        return cartRepository.findByUserId(userId)
-                .orElseGet(() -> createNewCartForUser(userId));
-    }
+    @Transactional
+    public Cart getOrCreateCart(Integer userId) {
+        // First try to find existing cart
+        Optional<Cart> optionalCart = cartRepository.findByUserId(userId);
+        if (optionalCart.isPresent()) {
+            return optionalCart.get();
+        }
 
-    private Cart createNewCartForUser(Integer userId) {
+        // No cart exists → create new one
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -50,13 +55,18 @@ public class CartService {
                 .items(new ArrayList<>())
                 .build();
 
-        return cartRepository.save(cart);
+        try {
+            return cartRepository.save(cart);
+        } catch (DataIntegrityViolationException e) {
+            // Another thread inserted a cart at the same time → reload
+            return cartRepository.findByUserId(userId)
+                    .orElseThrow(() -> new RuntimeException("Cart creation failed"));
+        }
     }
-
 
     @CacheEvict(value = "cartByUser", key = "#userId")
     public CartItemDto addProductToCart(Integer userId, CartRequest cartRequest) {
-        Cart cart = getCartByUserId(userId);
+        Cart cart = getOrCreateCart(userId);
         CartItem cartItem = new CartItem();
         ProductVariation productVariation = prodcutVariationService.findByProductIdAndColorAndSize(
                 cartRequest.getProductId(),
@@ -100,7 +110,7 @@ public class CartService {
 
     @CacheEvict(value = "cartByUser", key = "#userId")
     public void removeItemFromCart(Integer userId, Integer itemId) {
-        Cart cart = getCartByUserId(userId);
+        Cart cart = getOrCreateCart(userId);
 
         // Remove the item with the matching itemId
         cart.getItems().removeIf(item -> item.getId().equals(itemId));
@@ -110,7 +120,7 @@ public class CartService {
     }
 
     public Double calculateTotal(Integer userId) {
-        Cart cart = getCartByUserId(userId);
+        Cart cart = getOrCreateCart(userId);
         return cart.getItems().stream()
                 .mapToDouble(CartItem::getPrice)
                 .sum();
@@ -118,7 +128,7 @@ public class CartService {
 
     @Cacheable(value = "cartByUser", key = "#userId")
     public List<CartItemDto> getAllItem(Integer userId) {
-        Cart cart = getCartByUserId(userId);
+        Cart cart = getOrCreateCart(userId);
 
         return cart.getItems().stream()
                 .map(CartItemMappingHelper::map)
@@ -129,7 +139,7 @@ public class CartService {
     @CacheEvict(value = "cartByUser", key = "#userId")
     public void syncCart(Integer userId, List<CartRequest> cartItems) {
         // Retrieve user cart from the database
-        Cart cart = getCartByUserId(userId);
+        Cart cart = getOrCreateCart(userId);
 
         // Create or update cart items based on the data received from the client
         List<CartItem> newCartItems = new ArrayList<>();
@@ -175,7 +185,7 @@ public class CartService {
     @CacheEvict(value = "cartByUser", key = "#userId")
     public void removeAllItemsFromCart(Integer userId) {
         // Retrieve the cart associated with the given user ID
-        Cart cart = getCartByUserId(userId);
+        Cart cart = getOrCreateCart(userId);
 
         if (cart != null) {
             // Clear all items from the cart
@@ -220,4 +230,8 @@ public class CartService {
         }
     }
 
+    public int getCount(Integer userId) {
+        Cart cart = getOrCreateCart(userId);
+        return cart.getItems().size();
+    }
 }

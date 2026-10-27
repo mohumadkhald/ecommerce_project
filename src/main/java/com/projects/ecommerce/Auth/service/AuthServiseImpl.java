@@ -3,20 +3,20 @@ package com.projects.ecommerce.Auth.service;
 import com.projects.ecommerce.Auth.dto.AuthResponse;
 import com.projects.ecommerce.Auth.dto.LoginRequestDto;
 import com.projects.ecommerce.Auth.dto.RegisterRequestDto;
-
 import com.projects.ecommerce.Auth.expetion.AuthenticationnException;
-import com.projects.ecommerce.Config.JwtService;
 import com.projects.ecommerce.Auth.token.Token;
 import com.projects.ecommerce.Auth.token.TokenRepo;
 import com.projects.ecommerce.Auth.token.TokenType;
+import com.projects.ecommerce.Config.JwtService;
+import com.projects.ecommerce.cart.Cart;
+import com.projects.ecommerce.cart.CartRepository;
 import com.projects.ecommerce.mail.EmailService;
-import com.projects.ecommerce.utilts.traits.ApiTrait;
 import com.projects.ecommerce.user.expetion.AlreadyExistsException;
 import com.projects.ecommerce.user.model.AccountStatus;
 import com.projects.ecommerce.user.model.EmailVerification;
-import com.projects.ecommerce.user.model.Role;
 import com.projects.ecommerce.user.model.User;
 import com.projects.ecommerce.user.repository.UserRepo;
+import com.projects.ecommerce.utilts.traits.ApiTrait;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +27,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -44,12 +45,14 @@ public class AuthServiseImpl implements AuthService {
     |
     */
     private final UserRepo userRepo;
+    private final CartRepository cartRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final TokenRepo tokenRepo;
     private EmailService emailService;
     private final ApiTrait apiTrait;
+
     /*
     |--------------------------------------------------------------------------
     | Implement Register
@@ -60,16 +63,11 @@ public class AuthServiseImpl implements AuthService {
     */
     @Override
     public AuthResponse register(RegisterRequestDto request) {
-
-        if (request.isO2Auth()){
-            request.setRole(Role.ADMIN);
-        }
         var user = User.builder()
                 .firstname(request.getFirstname())
                 .lastname(request.getLastname())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
-                .passwordOauth2(passwordEncoder.encode(request.getPasswordOauth2()))
 //                .role(Role.USER)
                 .role(request.getRole())
                 .gender(request.getGender())
@@ -77,23 +75,17 @@ public class AuthServiseImpl implements AuthService {
                 .updatedAt(LocalDateTime.now())
                 .createdBy(request.getEmail())
                 .updatedBy(request.getEmail())
-                .needsToSetPassword(request.isO2Auth())
 //                .phone(request.getPhone())
-                .isO2Auth(request.isO2Auth())
                 .imgUrl(request.getImg())
                 .build();
 
-        // Create EmailVerification entity
         EmailVerification emailVerification = new EmailVerification();
-        if (request.isO2Auth()){
-            emailVerification.setEmailVerified(true);
-        } else {
-            emailVerification.setEmailVerified(false);
-        }
+        emailVerification.setEmailVerified(false);
         emailVerification.setUser(user);
+        user.setEmailVerification(emailVerification);
+
 //        emailVerification.setVerificationToken(UUID.randomUUID().toString());
 //        emailVerification.setVerificationTokenExpiry(LocalDateTime.now().plusHours(24)); // Set expiry time (1 day)
-        user.setEmailVerification(emailVerification);
 
         // account status for user
         AccountStatus accountStatus = new AccountStatus();
@@ -111,6 +103,11 @@ public class AuthServiseImpl implements AuthService {
         int expirationDay = getExpirationDay(false);
         var jwtToken = jwtService.generateToken(savedUser, expirationDay); // Generate token for savedUser
         savedUserToken(savedUser, jwtToken, false);
+        Cart cart = Cart.builder()
+                .user(user)
+                .items(new ArrayList<>())
+                .build();
+        cartRepository.save(cart);
 //        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getEmailVerification().getVerificationToken()); // Send verification email using EmailVerification entity
         return AuthResponse.builder().role(String.valueOf(user.getRole())).token(jwtToken).message("Register Success Have A Nice Time").build();
     }
@@ -120,7 +117,7 @@ public class AuthServiseImpl implements AuthService {
         User user = userRepo.findByEmail(email);
 
         if (user.getEmailVerification().isEmailVerified()) {
-            return  ApiTrait.successMessage("Email Already Verify", HttpStatus.FOUND);
+            return ApiTrait.successMessage("Email Already Verify", HttpStatus.FOUND);
         }
 
         // Update verification token and expiry time using EmailVerification entity
@@ -131,11 +128,9 @@ public class AuthServiseImpl implements AuthService {
 
         userRepo.save(user);
         emailService.sendVerificationEmail(user.getEmail(), user.getEmailVerification().getVerificationToken()); // Send verification email using EmailVerification entity
-        return  ApiTrait.successMessage("Email Send Success", HttpStatus.ACCEPTED);
+        return ApiTrait.successMessage("Email Send Success", HttpStatus.ACCEPTED);
 
     }
-
-
 
 
     /*
@@ -151,15 +146,6 @@ public class AuthServiseImpl implements AuthService {
 
             // Retrieve user details
             var user = userRepo.findByEmail(request.getEmail());
-            if (request.isO2Auth())
-            {
-                user.setO2Auth(true);
-                user.setUpdatedBy(request.getEmail());
-                EmailVerification emailVerification =  user.getEmailVerification();
-                emailVerification.setEmailVerified(true);
-                userRepo.save(user);
-                request.setPassword(request.getPasswordOauth2());
-            }
 
             // Authenticate user
             authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
@@ -171,10 +157,6 @@ public class AuthServiseImpl implements AuthService {
             var jwtToken = jwtService.generateToken(user, expirationDay);
             savedUserToken(user, jwtToken, request.isRemember());
 
-            if (!user.getEmailVerification().isEmailVerified())
-            {
-                return AuthResponse.builder().token(jwtToken).role(user.getRole().toString()).message("Login Success Email " + user.getEmail() + " Not Verify").build();
-            }
             // Return the token along with the user details
             return AuthResponse.builder().token(jwtToken).role(user.getRole().toString()).message("Login Success").build();
         } catch (AuthenticationException e) {
@@ -206,8 +188,7 @@ public class AuthServiseImpl implements AuthService {
     // set expiry date for token
     private static int getExpirationDay(boolean request) {
         int expirationDay;
-        if (request)
-        {
+        if (request) {
             expirationDay = 1000 * 60 * 60 * 24 * 7; // check Remember Me token Valid 7 Days or when logout
         } else {
             //expirationDay = 1000 * 60 * 60 * 24; // If Not check RememberMe token valid 24 Hour or when logout
@@ -235,12 +216,8 @@ public class AuthServiseImpl implements AuthService {
     }
 
 
-
-
-
     // if you need make only for user one token call this method on login
-    private void revokeAllUserToken(User user)
-    {
+    private void revokeAllUserToken(User user) {
         var validTokensForUser = tokenRepo.findAllValidTokenByUser(user.getId());
         if (validTokensForUser.isEmpty())
             return;
@@ -250,7 +227,6 @@ public class AuthServiseImpl implements AuthService {
         });
         tokenRepo.saveAll(validTokensForUser);
     }
-
 
 
 }

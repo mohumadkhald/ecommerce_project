@@ -12,12 +12,16 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
-@Table(name = "carts")
+
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
 @Builder
+@Entity
+@Table(
+        name = "cart",
+        uniqueConstraints = @UniqueConstraint(columnNames = "user_id")
+)
 public class Cart implements Serializable {
 
     @Serial

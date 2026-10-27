@@ -1,7 +1,6 @@
 package com.projects.ecommerce.utilts.controller;
 
-import com.projects.ecommerce.utilts.CountAllService;
-import lombok.RequiredArgsConstructor;
+import com.projects.ecommerce.utilts.service.CountAllService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

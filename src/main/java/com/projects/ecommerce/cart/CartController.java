@@ -27,7 +27,7 @@ public class CartController {
     @PostMapping
     public CartItemDto addProductToCart(@Valid  @RequestBody CartRequest cartRequest, @RequestHeader("Authorization") String jwtToken) {
         Integer userId = userService.findUserIdByJwt(jwtToken);
-        cartService.getCartByUserId(userId);
+        cartService.getOrCreateCart(userId);
         return cartService.addProductToCart(userId, cartRequest);
     }
 
@@ -64,5 +64,11 @@ public class CartController {
         Integer userId = userService.findUserIdByJwt(jwtToken);
         cartService.syncCart(userId, cartItems);
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("count")
+    public int getCount(@RequestHeader("Authorization") String jwtToken) {
+        Integer userId = userService.findUserIdByJwt(jwtToken);
+        return cartService.getCount(userId);
     }
 }

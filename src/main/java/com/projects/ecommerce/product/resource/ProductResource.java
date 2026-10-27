@@ -8,7 +8,7 @@ import com.projects.ecommerce.product.service.ProductOwnerService;
 import com.projects.ecommerce.product.service.ProductQueryService;
 import com.projects.ecommerce.product.service.ProductVariationService;
 import com.projects.ecommerce.user.service.UserService;
-import com.projects.ecommerce.utilts.file.FileUploadStrategy;
+import com.projects.ecommerce.file.FileUploadStrategy;
 import com.projects.ecommerce.utilts.traits.ApiTrait;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
@@ -46,7 +46,7 @@ public class ProductResource {
     private final ProductVariationService productVariationService;
 
     private final UserService userService;
-//    private final FileStorageService fileStorageService;
+    //    private final FileStorageService fileStorageService;
     private final FileUploadStrategy fileStorageService;
 
     private final Validator validator;
@@ -139,8 +139,7 @@ public class ProductResource {
     // ✅ Get Product By ID
     @GetMapping("/{productId}")
     public ResponseEntity<ProductDto> findById(
-            @PathVariable("productId")
-            @NotBlank(message = "Input must not be blank!")
+            @PathVariable @NotBlank(message = "Input must not be blank!")
             @Valid String productId) {
 
         return ResponseEntity.ok(
@@ -161,7 +160,7 @@ public class ProductResource {
         productDto.setEmail(email);
 
 // Validate image count 5–10
-        if (images == null ) {
+        if (images == null) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "You must upload between 5 and 10 images"));
         }
@@ -235,7 +234,6 @@ public class ProductResource {
 
         Map<String, String> errors = validateSpecs(specs);
         if (!errors.isEmpty()) return ResponseEntity.badRequest().body(errors);
-
 
 
         productVariationService.updateProductVariation(productId, specs);
@@ -384,8 +382,8 @@ public class ProductResource {
     @PatchMapping("photo")
     public ResponseEntity<?> changePhoto(
             @RequestPart(value = "image", required = false) MultipartFile image,
-            @RequestParam("url" ) String url,
-            @RequestParam("title")  String name,
+            @RequestParam("url") String url,
+            @RequestParam("title") String name,
             @RequestHeader("Authorization") String jwtToken)
             throws IOException {
 
