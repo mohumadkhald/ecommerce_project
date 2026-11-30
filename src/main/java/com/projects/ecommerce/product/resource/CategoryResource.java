@@ -2,8 +2,10 @@ package com.projects.ecommerce.product.resource;
 
 
 import com.projects.ecommerce.product.dto.CategoryDto;
+import com.projects.ecommerce.product.dto.SubCategoryDto;
 import com.projects.ecommerce.product.dto.response.collection.DtoCollectionResponse;
 import com.projects.ecommerce.product.service.CategoryService;
+import com.projects.ecommerce.product.service.SubCategoryService;
 import com.projects.ecommerce.file.FileUploadStrategy;
 import com.projects.ecommerce.utilts.traits.ApiTrait;
 import jakarta.validation.Valid;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/categories")
@@ -31,6 +34,7 @@ public class CategoryResource {
 //	private CloudinaryService cloudinaryService;
 
 	private final FileUploadStrategy fileStorageService;
+	private final SubCategoryService subCategoryService;
 
 
 
@@ -121,6 +125,28 @@ public class CategoryResource {
 		log.info("*** Boolean, resource; delete category by id *");
 		this.categoryService.deleteById(Integer.parseInt(categoryId));
 		return ResponseEntity.ok(true);
+	}
+
+	@GetMapping("/subcategories")
+	public ResponseEntity<DtoCollectionResponse<SubCategoryDto>> findAllSubCategories() {
+		log.info("*** SubCategoryDto List, controller; fetch all subcategories *");
+		return ResponseEntity.ok(new DtoCollectionResponse<>(this.subCategoryService.findAll()));
+	}
+
+	@GetMapping("/subcategories/{subCategoryId}")
+	public ResponseEntity<SubCategoryDto> findSubCategoryById(
+	        @PathVariable @NotBlank(message = "Input must not be blank")
+			@Valid final String subCategoryId) {
+		log.info("*** SubCategoryDto, resource; fetch subcategory by id *");
+		return ResponseEntity.ok(this.subCategoryService.findById(Integer.parseInt(subCategoryId)));
+	}
+
+	@GetMapping("/{categoryTitle}/subcategories")
+	public ResponseEntity<CategoryDto> findSubCategoriesByCategory(
+	        @PathVariable @NotBlank(message = "Input must not be blank")
+			@Valid final String categoryTitle) {
+		log.info("*** CategoryDto, resource; fetch subcategories by category *");
+		return ResponseEntity.ok(this.subCategoryService.findAllByCategoryTitle(categoryTitle));
 	}
 
 	@PatchMapping("photo")

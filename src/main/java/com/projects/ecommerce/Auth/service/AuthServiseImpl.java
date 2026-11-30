@@ -11,6 +11,8 @@ import com.projects.ecommerce.Config.JwtService;
 import com.projects.ecommerce.cart.Cart;
 import com.projects.ecommerce.cart.CartRepository;
 import com.projects.ecommerce.mail.EmailService;
+import com.projects.ecommerce.notification.model.Notification.NotificationType;
+import com.projects.ecommerce.notification.service.NotificationService;
 import com.projects.ecommerce.user.expetion.AlreadyExistsException;
 import com.projects.ecommerce.user.model.AccountStatus;
 import com.projects.ecommerce.user.model.EmailVerification;
@@ -20,9 +22,15 @@ import com.projects.ecommerce.utilts.traits.ApiTrait;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AccountExpiredException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.CredentialsExpiredException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -52,6 +60,7 @@ public class AuthServiseImpl implements AuthService {
     private final TokenRepo tokenRepo;
     private EmailService emailService;
     private final ApiTrait apiTrait;
+    private final NotificationService notificationService;
 
     /*
     |--------------------------------------------------------------------------
@@ -108,6 +117,15 @@ public class AuthServiseImpl implements AuthService {
                 .items(new ArrayList<>())
                 .build();
         cartRepository.save(cart);
+
+        // Send welcome notification to new user
+        notificationService.createNotification(
+                savedUser.getId(),
+                "مرحباً بك في متجرنا!",
+                "تم تسجيل حسابك بنجاح. استمتع بالتسوق واكتشف أحدث المنتجات والعروض!",
+                NotificationType.WELCOME
+        );
+
 //        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getEmailVerification().getVerificationToken()); // Send verification email using EmailVerification entity
         return AuthResponse.builder().role(String.valueOf(user.getRole())).token(jwtToken).message("Register Success Have A Nice Time").build();
     }
@@ -147,6 +165,11 @@ public class AuthServiseImpl implements AuthService {
             // Retrieve user details
             var user = userRepo.findByEmail(request.getEmail());
 
+            // Check if user exists before authentication
+            if (user == null) {
+                throw new AuthenticationnException("please register to continue");
+            }
+
             // Authenticate user
             authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
 
@@ -170,19 +193,20 @@ public class AuthServiseImpl implements AuthService {
 
     // error message when error in login
     private static String getString(AuthenticationException e) {
-        String errorMessage = e.getMessage();
-        if (Objects.equals(errorMessage, "UserDetailsService returned null, which is an interface contract violation")) {
-            errorMessage = "please register to continue";
-        } else if (Objects.equals(errorMessage, "User credentials have expired")) {
-            errorMessage = "User credentials have expired Please Reset Your Password";
-        } else if (Objects.equals(errorMessage, "User account has expired")) {
-            errorMessage = "User account has expired Please Contact Support Service";
-        } else if (Objects.equals(errorMessage, "User account is locked")) {
-            errorMessage = "User account is locked Please Contact Support Service";
-        } else if (Objects.equals(errorMessage, "Bad credentials")) {
-            errorMessage = "Invalid Credentials";
+        if (e instanceof UsernameNotFoundException) {
+            return "please register to continue";
+        } else if (e instanceof BadCredentialsException) {
+            return "Invalid Credentials";
+        } else if (e instanceof LockedException) {
+            return "User account is locked. Please Contact Support Service";
+        } else if (e instanceof DisabledException) {
+            return "User account is disabled. Please Contact Support Service";
+        } else if (e instanceof CredentialsExpiredException) {
+            return "User credentials have expired. Please Reset Your Password";
+        } else if (e instanceof AccountExpiredException) {
+            return "User account has expired. Please Contact Support Service";
         }
-        return errorMessage;
+        return e.getMessage();
     }
 
     // set expiry date for token

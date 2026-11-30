@@ -25,5 +25,8 @@ public interface SubCategoryRepository extends JpaRepository<SubCategory, Intege
     List<SubCategoryDto> findByCategory(@Param("category") Category category);
 
 
+    @Query("SELECT s FROM SubCategory s WHERE s.category.categoryId = :categoryId")
+    List<SubCategory> findByCategoryId(@Param("categoryId") Integer categoryId);
+
     SubCategory findByName(String categoryTitle);
 }

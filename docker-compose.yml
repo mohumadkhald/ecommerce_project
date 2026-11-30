@@ -3,7 +3,6 @@ version: '3.8'
 services:
     app-java:
         build: .
-        image: mohumadkhald/docker-app:1.0.6
         ports:
             - "8080:8080"
         environment:
@@ -13,6 +12,8 @@ services:
             SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.mariadb.jdbc.Driver
             SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.MariaDBDialect
             SPRING_JPA_HIBERNATE_DDL_AUTO: update
+            SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: 30000
+            SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 10
             GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
             GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
             FACEBOOK_CLIENT_ID: ${FACEBOOK_CLIENT_ID:-}
@@ -22,7 +23,8 @@ services:
             RESEND_API_KEY: ${RESEND_API_KEY:-}
             CLOUDINARY_URL: ${CLOUDINARY_URL:-}
         depends_on:
-            - some-mariadb
+            some-mariadb:
+                condition: service_healthy
         volumes:
             - ./uploads:/usr/app/uploads
 
@@ -30,14 +32,20 @@ services:
         image: mariadb:latest
         container_name: some-mariadb
         environment:
-            MARIADB_DATABASE: ${DB_NAME:-ecommerce}
-            MARIADB_USER: ${MYSQL_USER:-ecom_user}
-            MARIADB_PASSWORD: ${MYSQL_PASSWORD:-ecom_pass}
-            MARIADB_ROOT_PASSWORD: ${MYSQL_PASSWORD:-root}
+            MARIADB_ROOT_PASSWORD: rootpass
+            MARIADB_DATABASE: ecommerce
+            MARIADB_USER: ecom_user
+            MARIADB_PASSWORD: ecom_pass
         ports:
-            - "3306:3306"
+            - "3307:3306"
         volumes:
             - maria-data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+            start_period: 30s
+            interval: 5s
+            timeout: 5s
+            retries: 10
 
     phpmyadmin:
         image: phpmyadmin

@@ -7,7 +7,9 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Table(name = "products")
 @Entity
@@ -45,7 +47,7 @@ public final class Product extends Base {
 	private SubCategory subCategory;
 
 	@OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-	private List<ProductVariation> variations;
+	private Set<ProductVariation> variations = new HashSet<>();
 
 }
 

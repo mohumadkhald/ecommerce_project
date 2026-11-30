@@ -35,7 +35,7 @@ public interface UserMappingHelper {
 				.needPassword(user.isNeedsToSetPassword())
 				.role(user.getRole().toString())
 				.phone(user.getPhone())
-				.emailVerified(user.getEmailVerification().isEmailVerified())
+ 			.emailVerified(user.getEmailVerification() != null && user.getEmailVerification().isEmailVerified())
 				.credentialDto(new CredentialDto(user.getId(), user.isAccountNonExpired(), user.isAccountNonLocked(), user.isCredentialsNonExpired()))
 				.build();
 	}

@@ -15,4 +15,10 @@ public class ErrorResponse {
         this.status = status;
         this.timestamp = timestamp;
     }
+
+    public ErrorResponse(int status, String message) {
+        this.status = status;
+        this.message = message;
+        this.timestamp = System.currentTimeMillis();
+    }
 }

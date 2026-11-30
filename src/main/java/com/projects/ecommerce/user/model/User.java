@@ -4,6 +4,7 @@ package com.projects.ecommerce.user.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.projects.ecommerce.Auth.token.Token;
 import com.projects.ecommerce.cart.Cart;
+import com.projects.ecommerce.issue.model.Issue;
 import com.projects.ecommerce.order.model.Order;
 import com.projects.ecommerce.utilts.Base;
 import jakarta.persistence.*;
@@ -63,6 +64,9 @@ public class User extends Base implements UserDetails {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
     private List<Order> orders;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+    private List<Issue> issues;
 
     // very important
     @Override

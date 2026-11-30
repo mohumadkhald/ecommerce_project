@@ -8,6 +8,7 @@ import com.projects.ecommerce.product.service.impl.ProductVariationServiceImpl;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.HashSet;
 
 public interface ProductMappingHelper {
 
@@ -96,9 +97,8 @@ public interface ProductMappingHelper {
 
 		product.setImages(images);
 
-		// Create a list to hold variations
-		List<ProductVariation> variations;
-        variations = new ArrayList<>();
+		// Create a set to hold variations
+		Set<ProductVariation> variations = new HashSet<>();
 
         // Create a ProductVariation object
 		ProductVariation variation = ProductVariation.builder()
@@ -109,7 +109,7 @@ public interface ProductMappingHelper {
 
 		variations.add(variation);
 
-		// Set the variations list to the product
+		// Set the variations set to the product
 		product.setVariations(variations);
 
 		return product;
@@ -170,7 +170,7 @@ public interface ProductMappingHelper {
 				.product(product)
 				.build();
 
-		product.setVariations(List.of(variation));
+		product.setVariations(Set.of(variation));
 
 		return product;
 	}

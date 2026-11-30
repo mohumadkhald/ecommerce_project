@@ -3,6 +3,8 @@ package com.projects.ecommerce.order.service;
 import com.projects.ecommerce.cart.Cart;
 import com.projects.ecommerce.cart.CartItem;
 import com.projects.ecommerce.cart.CartService;
+import com.projects.ecommerce.notification.model.Notification.NotificationType;
+import com.projects.ecommerce.notification.service.NotificationService;
 import com.projects.ecommerce.order.dto.OrderDto;
 import com.projects.ecommerce.order.dto.OrderDtoAdmin;
 import com.projects.ecommerce.order.exception.StockNotFoundException;
@@ -18,6 +20,10 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -36,6 +42,7 @@ public class OrderService {
     private CartService cartService;
     private UserService userService;
     private ProductCommandService productService;
+    private NotificationService notificationService;
 
     @Transactional
     public OrderDto createOrder(Integer userId, PaymentInfo paymentInfo,
@@ -162,6 +169,14 @@ public class OrderService {
             cartService.removeAllItemsFromCart(userId);
         }
 
+        // Send notification to user
+        notificationService.createNotification(
+                userId,
+                "تم تأكيد طلبك",
+                "تم إنشاء طلبك بنجاح برقم #" + order.getId() + " وقيمته " + totalPrice + " جنيه",
+                NotificationType.ORDER_CONFIRMED
+        );
+
         // Return the mapped OrderDto
         return OrderMappingHelper.map(order);
     }
@@ -172,6 +187,40 @@ public class OrderService {
                 .orElseThrow(() -> new RuntimeException("Order not found"));
         order.setStatus(status);
         orderRepository.save(order);
+
+        // Send notification based on order status
+        Integer userId = order.getUser().getId();
+        String title = "";
+        String message = "تم تحديث حالة طلبك #" + orderId + " إلى " + status;
+        NotificationType notificationType;
+
+        switch (status) {
+            case PENDING:
+                title = "تم إنشاء طلبك";
+                notificationType = NotificationType.ORDER_CONFIRMED;
+                break;
+            case SHIPPED:
+                title = "تم شحن طلبك";
+                message = "تم شحن طلبك #" + orderId + " وسيصل خلال أيام قليلة";
+                notificationType = NotificationType.ORDER_SHIPPED;
+                break;
+            case DELIVERED:
+                title = "تم توصيل طلبك";
+                message = "تم توصيل طلبك #" + orderId + " بنجاح. استمتع بمنتجاتك!";
+                notificationType = NotificationType.ORDER_DELIVERED;
+                break;
+            case CANCELED:
+                title = "تم إلغاء طلبك";
+                message = "تم إلغاء طلبك #" + orderId;
+                notificationType = NotificationType.ORDER_CANCELLED;
+                break;
+            default:
+                title = "تم تحديث حالة طلبك";
+                notificationType = NotificationType.SYSTEM;
+                break;
+        }
+
+        notificationService.createNotification(userId, title, message, notificationType);
     }
 
     public OrderDto findById(Integer orderId) {
@@ -191,11 +240,35 @@ public class OrderService {
                 .collect(Collectors.toList());
     }
 
+    public Page<OrderDto> findByUserId(Integer userId, int page, int pageSize, OrderStatus status) {
+        Pageable pageable = PageRequest.of(page, pageSize, Sort.by("orderDate").descending());
+        
+        if (status != null) {
+            Page<Order> orders = orderRepository.findByUserIdAndStatus(userId, status, pageable);
+            return orders.map(OrderMappingHelper::map);
+        }
+        
+        Page<Order> orders = orderRepository.findByUserId(userId, pageable);
+        return orders.map(OrderMappingHelper::map);
+    }
+
     public List<OrderDtoAdmin> findAll() {
         List<Order> orders = orderRepository.findAll();
         return orders.stream()
                 .map(OrderMappingHelper::map1)
                 .collect(Collectors.toList());
+    }
+
+    public Page<OrderDtoAdmin> findAll(int page, int pageSize, OrderStatus status) {
+        Pageable pageable = PageRequest.of(page, pageSize, Sort.by("orderDate").descending());
+        
+        if (status != null) {
+            Page<Order> orders = orderRepository.findByStatus(status, pageable);
+            return orders.map(OrderMappingHelper::map1);
+        }
+        
+        Page<Order> orders = orderRepository.findAll(pageable);
+        return orders.map(OrderMappingHelper::map1);
     }
 
 

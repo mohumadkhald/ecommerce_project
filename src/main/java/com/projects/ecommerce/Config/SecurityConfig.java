@@ -5,6 +5,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.filter.CharacterEncodingFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -78,8 +79,10 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 "/status-stream",
+                                "/api/home",
                                 "/api/products/**",
                                 "/api/sub-categories/find/**",
+                                "/api/issues/**",
                                 "/public/images/**",
                                 "/api/auth/register",
                                 "/api/auth/login",
@@ -89,7 +92,8 @@ public class SecurityConfig {
                                 "/api/auth/verify-email",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
-                                "/v3/api-docs/**")
+                                "/v3/api-docs/**",
+                                "/ws-notifications/**")
                         .permitAll()
                         .anyRequest()
                         .authenticated())
@@ -125,7 +129,7 @@ public class SecurityConfig {
     private CorsConfigurationSource corsConfigurationSource() {
         return request -> {
             CorsConfiguration configuration = new CorsConfiguration();
-            configuration.setAllowedOrigins(List.of("http://localhost:4200","https://angular-ecommerc.vercel.app/"));
+            configuration.setAllowedOriginPatterns(List.of("http://localhost:4200", "https://angular-ecommerc.vercel.app/**"));
             configuration.setAllowedMethods(List.of("*"));
             configuration.setAllowCredentials(true);
             configuration.setAllowedHeaders(List.of("*"));
@@ -164,6 +168,19 @@ public class SecurityConfig {
                 chain.doFilter(req, res);
             }
         };
+    }
+
+    /**
+     * Ensures all HTTP requests and responses use UTF-8 encoding for proper Arabic/Unicode support.
+     */
+    @Bean
+    public CharacterEncodingFilter characterEncodingFilter() {
+        CharacterEncodingFilter filter = new CharacterEncodingFilter();
+        filter.setEncoding("UTF-8");
+        filter.setForceEncoding(true);
+        filter.setForceRequestEncoding(true);
+        filter.setForceResponseEncoding(true);
+        return filter;
     }
 
 

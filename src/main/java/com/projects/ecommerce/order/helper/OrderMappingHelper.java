@@ -271,7 +271,7 @@ public interface OrderMappingHelper {
 				.lastName(user.getLastname())
 				.gender(user.getGender())
 				.imageUrl(user.getImgUrl())
-				.emailVerified(user.getEmailVerification().isEmailVerified())
+ 			.emailVerified(user.getEmailVerification() != null && user.getEmailVerification().isEmailVerified())
 				.role(user.getRole().toString())
 				.build();
 	}

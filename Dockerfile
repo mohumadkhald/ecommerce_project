@@ -1,15 +1,17 @@
-# Use Amazon Corretto base image
-FROM amazoncorretto:17.0.7-alpine
-
-# Set working directory
+# Stage 1: Build with Maven
+FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /usr/app
+COPY pom.xml .
+COPY src ./src
+RUN mvn package -DskipTests
 
+# Stage 2: Run the application
+FROM amazoncorretto:17.0.7-alpine
+WORKDIR /usr/app
 EXPOSE 8080
 ENV SPRING_PROFILES_ACTIVE=docker
 
-# Copy the jar file and keystore file into the container
-COPY ./target/docker-app-*.jar ./ecommerce.jar
-#COPY ./src/main/resources/keystore.p12 /etc/ssl/certs/keystore.p12
+COPY --from=build /usr/app/target/ecommerce-*.jar ./ecommerce.jar
 
 # Create the uploads directory
 RUN mkdir -p /usr/app/uploads

@@ -57,7 +57,10 @@ public class JwtService {
 
     public String getEmailFromToken(String jwt)
     {
-        jwt = jwt.substring(7);
+        // Safely strip "Bearer " prefix if present
+        if (jwt != null && jwt.startsWith("Bearer ")) {
+            jwt = jwt.substring(7);
+        }
         Claims claims = Jwts.parserBuilder().setSigningKey(SECRET_KEY).build().parseClaimsJws(jwt).getBody();
         return String.valueOf(claims.get("sub"));
     }

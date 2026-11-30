@@ -1,5 +1,7 @@
 package com.projects.ecommerce.product.service.impl;
 
+import com.projects.ecommerce.notification.model.Notification.NotificationType;
+import com.projects.ecommerce.notification.service.NotificationService;
 import com.projects.ecommerce.product.domain.Product;
 import com.projects.ecommerce.product.exception.wrapper.ProductNotFoundException;
 import com.projects.ecommerce.product.repository.ProductRepository;
@@ -34,6 +36,7 @@ import java.util.stream.Collectors;
 public class ProductOwnerServiceImpl implements ProductOwnerService {
     private final ProductRepository productRepository;
     private final UserRepo userRepository;
+    private final NotificationService notificationService;
 
     @Override
     public ResponseEntity<?> removeProductByCreatedBy(String email, Integer productId) {
@@ -100,6 +103,18 @@ public class ProductOwnerServiceImpl implements ProductOwnerService {
             Double discountedPrice = product.getPrice() - (product.getPrice() * discount / 100);
             product.setDiscountedPrice(discountedPrice);
             productRepository.save(product);
+            
+            // Send notification to all users about the discount
+            List<com.projects.ecommerce.user.model.User> allUsers = userRepository.findAll();
+            for (com.projects.ecommerce.user.model.User user : allUsers) {
+                notificationService.createNotification(
+                        user.getId(),
+                        "خصم على منتج " + product.getProductTitle(),
+                        "تم تطبيق خصم " + discount + "% على منتج " + product.getProductTitle() + " - السعر الجديد " + discountedPrice + " جنيه",
+                        NotificationType.PRODUCT_DISCOUNT
+                );
+            }
+            
             response.put("message", "The Discount has been set");
             return ResponseEntity.ok(response);
         } else {
@@ -111,6 +126,8 @@ public class ProductOwnerServiceImpl implements ProductOwnerService {
     public ResponseEntity<?> setDiscounts(String email, List<Integer> productIds, Double discount) throws AccessDeniedException {
         Map<String, String> response = new HashMap<>();
         boolean isAdmin = userRepository.findAllByRole(Role.ADMIN).stream().anyMatch(user -> user.getEmail().equals(email));
+        List<Product> discountedProducts = new java.util.ArrayList<>();
+        
         for (Integer productId : productIds) {
             Product product = productRepository.findById(productId).orElseThrow(() -> new ProductNotFoundException("Product not found with id: " + productId));
             if (isAdmin || product.getCreatedBy().equals(email)) {
@@ -118,10 +135,25 @@ public class ProductOwnerServiceImpl implements ProductOwnerService {
                 Double discountedPrice = product.getPrice() - (product.getPrice() * discount / 100);
                 product.setDiscountedPrice(discountedPrice);
                 productRepository.save(product);
+                discountedProducts.add(product);
             } else {
                 throw new AccessDeniedException("You do not have permission to access product with id: " + productId);
             }
         }
+        
+        // Send notification to all users about the discounts
+        List<com.projects.ecommerce.user.model.User> allUsers = userRepository.findAll();
+        for (com.projects.ecommerce.user.model.User user : allUsers) {
+            for (Product product : discountedProducts) {
+                notificationService.createNotification(
+                        user.getId(),
+                        "خصم على منتج " + product.getProductTitle(),
+                        "تم تطبيق خصم " + discount + "% على منتج " + product.getProductTitle() + " - السعر الجديد " + product.getDiscountedPrice() + " جنيه",
+                        NotificationType.PRODUCT_DISCOUNT
+                );
+            }
+        }
+        
         response.put("message", "The Discount has been set for the specified products");
         return ResponseEntity.ok(response);
     }

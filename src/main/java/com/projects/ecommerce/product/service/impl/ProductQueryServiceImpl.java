@@ -14,6 +14,7 @@ import com.projects.ecommerce.product.service.ProductQueryService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -39,19 +40,25 @@ public class ProductQueryServiceImpl implements ProductQueryService {
     public Page<ProductDto> getProductsByCategoryNameAndFilters(String subCategoryName, String email, List<String> colors, Double minPrice, Double maxPrice, List<String> sizes, Boolean available, int page, int pageSize, Sort sort) {
         // Reuse same method signature as original
         ProductServiceImplHelper helper = new ProductServiceImplHelper(productRepository, categoryService, subCategoryService);
-        return helper.getFilteredProducts(subCategoryName, email, null, colors, minPrice, maxPrice, sizes, available, page, pageSize, sort).map(ProductMappingHelper::map);
+        return helper.getFilteredProducts(subCategoryName, email, null, colors, minPrice, maxPrice, sizes, available, page, pageSize, sort)
+                .map(this::initializeCollections)
+                .map(ProductMappingHelper::map);
     }
 
     @Override
     public Page<ProductDto> getProductsByCategoryNameAndProdcutNameAndFilters(String category, String productName, List<String> colors, Double minPrice, Double maxPrice, List<String> sizes, Boolean available, int page, int pageSize, Sort sort) {
         ProductServiceImplHelper helper = new ProductServiceImplHelper(productRepository, categoryService, subCategoryService);
-        return helper.getFilteredProductsByName(category, null, productName, colors, minPrice, maxPrice, sizes, available, page, pageSize, sort).map(ProductMappingHelper::map);
+        return helper.getFilteredProductsByName(category, null, productName, colors, minPrice, maxPrice, sizes, available, page, pageSize, sort)
+                .map(this::initializeCollections)
+                .map(ProductMappingHelper::map);
     }
 
     @Override
     public Page<AllDetailsProductDto> findAll(Pageable pageable, Double minPrice, Double maxPrice, List<String> colors, List<String> sizes, Boolean available, String email, String subCat, String productTitle) {
         ProductServiceImplHelper helper = new ProductServiceImplHelper(productRepository, categoryService, subCategoryService);
-        return helper.getFilteredProductsAll(subCat, email, productTitle, colors, minPrice, maxPrice, sizes, available, pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort()).map(ProductMappingHelper::map2);
+        return helper.getFilteredProductsAll(subCat, email, productTitle, colors, minPrice, maxPrice, sizes, available, pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort())
+                .map(this::initializeCollections)
+                .map(ProductMappingHelper::map2);
     }
 
     @Override
@@ -77,7 +84,10 @@ public class ProductQueryServiceImpl implements ProductQueryService {
 
     @Override
     public List<ProductDto> findAllByCreatedBy(String email) {
-        return productRepository.findAllByCreatedBy(email).stream().map(ProductMappingHelper::map).collect(Collectors.toList());
+        return productRepository.findAllByCreatedBy(email).stream()
+                .map(this::initializeCollections)
+                .map(ProductMappingHelper::map)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -96,6 +106,25 @@ public class ProductQueryServiceImpl implements ProductQueryService {
         List<Product> products = productRepository.findBySubcategoryId(subId);
         if (products.isEmpty()) return Collections.emptyList();
         Collections.shuffle(products);
-        return products.stream().limit(10).map(ProductMappingHelper::map).collect(Collectors.toList());
+        return products.stream().limit(10)
+                .map(this::initializeCollections)
+                .map(ProductMappingHelper::map)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Eagerly initialize lazy associations (subCategory, category, images, variations) within the transactional context
+     * to avoid LazyInitializationException, without using fetch joins that break pagination.
+     */
+    private Product initializeCollections(Product product) {
+        if (product != null) {
+            Hibernate.initialize(product.getSubCategory());
+            if (product.getSubCategory() != null) {
+                Hibernate.initialize(product.getSubCategory().getCategory());
+            }
+            Hibernate.initialize(product.getImages());
+            Hibernate.initialize(product.getVariations());
+        }
+        return product;
     }
 }

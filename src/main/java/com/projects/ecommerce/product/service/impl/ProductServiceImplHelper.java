@@ -69,6 +69,9 @@ class ProductServiceImplHelper {
 
     private Specification<Product> buildSpecForFilters(String categoryName, String email, String productName, List<String> colors, Double minPrice, Double maxPrice, List<String> sizes, Boolean available) {
         return (root, query, cb) -> {
+            // No fetch joins here — associations are initialized in the service layer via Hibernate.initialize()
+            // to avoid SemanticException and HHH90003004 pagination warnings
+
             List<Predicate> predicates = new ArrayList<>();
             if (categoryName != null && !categoryName.isEmpty())
                 predicates.add(cb.equal(root.get("subCategory").get("name"), categoryName));

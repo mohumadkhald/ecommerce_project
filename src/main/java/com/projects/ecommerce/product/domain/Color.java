@@ -7,5 +7,19 @@ public enum Color {
     white,
     green,
     black,
-    no_color
+    no_color,
+    silver,
+    brown,
+    purple,
+    pink,
+    orange,
+    navy,
+    gray,
+    gold,
+    beige,
+    tan,
+    emerald,
+    rose,
+    stripe,
+    floral
 }
